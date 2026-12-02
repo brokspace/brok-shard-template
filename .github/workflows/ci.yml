@@ -79,4 +79,4 @@ jobs:
             brok bus emit file:changed '{"changed":["main.rs"],"deleted":[]}'
             grep -q 'todo:found' tail.log && break
           done
-          grep 'todo:found' tail.log || { cat ".brokspace/logs/$name.log"; exit 1; }
+          grep 'todo:found' tail.log || { cat .brokspace/logs/"$name".log "${BROKSPACE_HOME:-$HOME/.brokspace}"/workspaces/*/logs/"$name".log 2>/dev/null; exit 1; }
