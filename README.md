@@ -83,7 +83,7 @@ brok shard install ../todo-alerts --force   # --force: same version, new build
 brok restart
 ```
 
-Your shard's log (everything it writes to stderr) is in `.brokspace/logs/todo-alerts.log`. For more detail,
+Your shard's log (everything it writes to stderr) is in `logs/todo-alerts.log` of the workspace state (`~/.brokspace/workspaces/<id>/` with brok 0.19 or later, `.brokspace/` before; `brok doctor` prints where). For more detail,
 stop the background brok and run `RUST_LOG=debug brok run`.
 
 To make something configurable, read your settings from `brok.yml`:
