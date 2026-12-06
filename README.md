@@ -36,12 +36,22 @@ Or click **Use this template** on GitHub, then replace `brok-shard-template` in 
 and the `BIN` variable of `.github/workflows/release.yml`. Names match `^[a-z][a-z0-9-]{1,63}$`.
 `cargo test` fails if the manifest and the code disagree.
 
+Replace the `description` in `shard.json` with one line saying what your shard does and why someone would
+install it (`brok shard install` and the shard lists show it). brok does not enforce it yet: rejecting an
+empty or default description, and an optional purpose field, are planned in
+[brok#417](https://github.com/brokspace/brok/issues/417).
+
+This template is Rust. Python, TypeScript and Java variants are planned in
+[#24](https://github.com/brokspace/brok-shard-template/issues/24); until then a shard in another language can
+speak the protocol directly, see
+[shards in other languages](https://github.com/brokspace/brok/blob/staging/docs/shards-other-languages.md).
+
 | File | What you change |
 |---|---|
 | `src/scanner.rs` | Your logic: plain functions with unit tests, no bus involved. |
 | `src/payload.rs` | The events you publish: one struct per topic. |
 | `src/main.rs` | The wiring: connect, subscribe, handle events, exit on `system:shutdown`. |
-| `shard.json` | Name, permissions, topics and how to build. |
+| `shard.json` | Name, description, permissions, topics and how to build. |
 
 ### 2. Run it in a workspace
 
@@ -145,6 +155,7 @@ brok shard install https://github.com/you/todo-alerts --tag v0.1.0
 {
   "name": "brok-shard-template",
   "version": "0.1.0",
+  "description": "Reports TODO, FIXME and HACK markers found in changed files",
   "brok": ">=0.8.0, <1.0.0",
   "entrypoint": "bin/brok-shard-template",
   "runtime": "native",
@@ -161,10 +172,11 @@ brok shard install https://github.com/you/todo-alerts --tag v0.1.0
 | Field | Meaning |
 |---|---|
 | `name`, `version` | Identity. `version` is semver and must match `Cargo.toml` (tested). |
+| `description` | One line: what the shard does. Optional for brok today, planned to be required ([brok#417](https://github.com/brokspace/brok/issues/417)). |
 | `brok` | Compatible runtime versions (semver requirement). |
 | `entrypoint` | Executable path inside the installed shard directory; `.exe` is added on Windows. |
 | `args` | Extra command line arguments (optional). |
-| `permissions` | Capabilities, all denied by default — see below. |
+| `permissions` | Capabilities, all denied by default; see below. |
 | `subscribes_to` / `publishes_to` | Topic patterns the shard may receive / send. |
 | `build` | How to compile from source: a program and its arguments (no shell) plus the produced artifact. |
 | `releases` | Prebuilt binaries per platform (`linux-x86_64`, `macos-aarch64`, `windows-x86_64`, ...), each with an `https` URL and a SHA-256. |
