@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""A Brokspace shard in Python, with the standard library only.
+
+On `<name>:hello` {"name": ...} it publishes `<name>:greeting` {"message": ...}:
+a new event, not a reply, so anyone subscribed sees it. The protocol: https://github.com/brokspace/brok-sdk (docs/protocol.md).
+
+brok installs this one file, on Linux and macOS.
+"""
+import json
+import os
+import socket
+import struct
+import sys
+import time
+import uuid
+
+VERSION = "0.1.0"  # the same as in shard.json
+MAX_FRAME_BYTES = 16 * 1024 * 1024
+
+
+def greet(payload):
+    """Your logic: a plain function, no bus involved (tests/test_hello.py)."""
+    name = payload.get("name") if isinstance(payload, dict) else None
+    return {"message": f"Hello, {name if isinstance(name, str) and name.strip() else 'world'}!"}
+
+
+def log(message):
+    """stdout and stderr both end up in the shard's log. Never log the token."""
+    print(message, file=sys.stderr, flush=True)
+
+
+class Bus:
+    """Length prefixed JSON frames over the Unix socket `brok run` provides."""
+
+    def __init__(self, endpoint):
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.connect(endpoint)
+        self.stream = self.socket.makefile("rb")
+
+    def send(self, frame):
+        data = json.dumps(frame).encode()
+        self.socket.sendall(struct.pack(">I", len(data)) + data)
+
+    def receive(self):
+        """The next frame, or None when the bus closed the connection."""
+        head = self.stream.read(4)
+        if len(head) < 4:
+            return None
+        length = struct.unpack(">I", head)[0]
+        if length > MAX_FRAME_BYTES:
+            raise ValueError(f"the bus announced a frame of {length} bytes")
+        body = self.stream.read(length)
+        return json.loads(body) if len(body) == length else None
+
+
+def main():
+    name = os.environ["BROK_SHARD_NAME"]
+    bus = Bus(os.environ["BROK_ENDPOINT"])
+    bus.send({"type": "hello", "protocol": 1, "name": name, "version": VERSION, "token": os.environ["BROK_TOKEN"]})
+    welcome = bus.receive()
+    if not welcome or welcome["type"] != "welcome":
+        sys.exit(f"the bus refused the connection: {welcome and welcome.get('message')}")
+    bus.send({"type": "subscribe", "patterns": [f"{name}:hello"]})
+    log("ready")
+
+    while (frame := bus.receive()) is not None:
+        if frame["type"] == "error":
+            log(f"bus error: {frame['message']}")
+        if frame["type"] != "event":
+            continue
+        event = frame["event"]
+        if event["topic"] == "system:shutdown":
+            break
+        if event["topic"] == f"{name}:hello":
+            reply = {"id": str(uuid.uuid4()), "topic": f"{name}:greeting", "timestamp_ms": int(time.time() * 1000),
+                     "payload": greet(event.get("payload"))}
+            bus.send({"type": "publish", "event": reply})
+
+
+if __name__ == "__main__":
+    main()

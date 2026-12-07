@@ -4,7 +4,7 @@ Operating guide for coding agents and contributors working in `brokspace/brok-sh
 
 If you are an agent helping someone **build their own shard from this template**, read the README first: it is the step-by-step guide. Rename the crate in `Cargo.toml`, the `name`, `entrypoint` and `build.artifact` in `shard.json`, and the `BIN` variable in `.github/workflows/release.yml` together.
 
-If you are changing **the template itself**, keep it minimal: one shard that teaches the moving parts (manifest, capabilities, subscribing, a custom payload, tests, CI, releases). Larger examples belong in their own repositories. See [brok's SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md).
+If you are changing **the template itself**, keep it minimal: one shard that teaches the moving parts (manifest, capabilities, subscribing, a custom payload, tests, CI, releases). `variants/` holds the smallest hello shard in Python, TypeScript and Java, and nothing more. `brok shard new` copies this repository from its default branch, so every file here reaches every new shard. Larger examples belong in their own repositories. See [brok's SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md).
 
 ## Layout
 
@@ -14,6 +14,7 @@ src/
   payload.rs   the custom TodoFound payload (topic todo:found)
   scanner.rs   pure scanning logic, unit tested
 shard.json     manifest: identity, capabilities, build command, releases
+variants/      hello shards in python/, typescript/, java/ and check.py, which installs them on a real brok
 ```
 
 ## Build and test
@@ -24,6 +25,7 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 brok shard install .   # install into the current Brokspace workspace for a real run
 brok run -v            # in another terminal: brok bus tail 'todo:*'
+python3 variants/check.py "$(command -v brok)"   # the variants, on a temporary workspace
 ```
 
 The template depends on `brok-sdk` from crates.io. For polyrepo development of Brokspace itself, check out [brok-sdk](https://github.com/brokspace/brok-sdk) next to this repository and run `brok/scripts/bootstrap.sh`.

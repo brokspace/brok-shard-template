@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/brokspace/brok-sdk/main/shard.schema.json",
+  "name": "hello-python",
+  "version": "0.1.0",
+  "description": "Answers a hello event with a greeting",
+  "license": "MIT OR Apache-2.0",
+  "brok": ">=0.8.0, <1.0.0",
+  "entrypoint": "bin/hello-python",
+  "permissions": {
+    "network": false,
+    "process": ["python3"]
+  },
+  "subscribes_to": ["hello-python:hello"],
+  "publishes_to": ["hello-python:greeting"]
+}

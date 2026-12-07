@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/brokspace/brok-sdk/main/shard.schema.json",
+  "name": "hello-java",
+  "version": "0.1.0",
+  "description": "Answers a hello event with a greeting",
+  "license": "MIT OR Apache-2.0",
+  "brok": ">=0.8.0, <1.0.0",
+  "entrypoint": "bin/hello-java",
+  "build": { "command": ["sh", "build.sh"], "artifact": "dist/hello-java" },
+  "permissions": {
+    "network": false,
+    "process": ["java", "sh"],
+    "env": ["JAVA_HOME"]
+  },
+  "subscribes_to": ["hello-java:hello"],
+  "publishes_to": ["hello-java:greeting"]
+}
