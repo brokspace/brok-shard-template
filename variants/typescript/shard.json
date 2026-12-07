@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/brokspace/brok-sdk/main/shard.schema.json",
+  "name": "hello-typescript",
+  "version": "0.1.0",
+  "description": "Answers a hello event with a greeting",
+  "license": "MIT OR Apache-2.0",
+  "brok": ">=0.8.0, <1.0.0",
+  "entrypoint": "bin/hello-typescript",
+  "build": { "command": ["node", "build.mjs"], "artifact": "dist/hello-typescript" },
+  "permissions": {
+    "network": false,
+    "process": ["node"]
+  },
+  "subscribes_to": ["hello-typescript:hello"],
+  "publishes_to": ["hello-typescript:greeting"]
+}

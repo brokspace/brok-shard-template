@@ -1,0 +1,62 @@
+name: Variants
+
+# The Python, TypeScript and Java variants. Only the template repository runs it:
+# shards created from the template delete `variants/` or keep one of them.
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  variants:
+    name: variants on ${{ matrix.os }}
+    if: github.event.repository.is_template
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Test Python
+        working-directory: variants/python
+        run: python -m unittest discover -s tests
+      - name: Test TypeScript
+        working-directory: variants/typescript
+        run: node build.mjs && node --test
+      - name: Test Java
+        working-directory: variants/java
+        run: sh test.sh && sh build.sh
+      - name: Download brok
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$RUNNER_OS" in
+            Linux) asset=brok-linux-x86_64 ;;
+            *) asset=brok-macos-aarch64 ;;
+          esac
+          gh release download --repo brokspace/brok --pattern "$asset*" --dir "$RUNNER_TEMP/brok"
+          cd "$RUNNER_TEMP/brok"
+          echo "$(cut -d' ' -f1 "$asset.sha256")  $asset" | shasum -a 256 -c -
+          chmod +x "$asset" && mv "$asset" brok
+      # Install each variant on the latest brok and wait for its greeting.
+      - name: Check on the latest brok
+        run: python variants/check.py "$RUNNER_TEMP/brok/brok"

@@ -6,9 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Python, TypeScript and Java variants in `variants/`: a hello shard each, with standard library only, tests, and a checker (`variants/check.py`) that installs them on a real brok. The README says how to pick a language. They run on Linux and macOS ([#24](https://github.com/brokspace/brok-shard-template/issues/24)).
+
 ### Changed
 
-- The README asks for a meaningful `description` (required later, [brok#417](https://github.com/brokspace/brok/issues/417)) and points to the planned Python, TypeScript and Java variants ([#24](https://github.com/brokspace/brok-shard-template/issues/24)).
+- The README asks for a meaningful `description` (required later, [brok#417](https://github.com/brokspace/brok/issues/417)).
 - The docs and CI find a shard's log where brok 0.19 keeps it (`~/.brokspace/workspaces/<id>/logs/`), and still where older versions did.
 - The README is a verified step-by-step guide with troubleshooting, and CI installs the shard on the latest brok release and waits for its event.
 - A `file:changed` event is processed one file at a time, publishing each file's markers before reading the next, so a large batch no longer keeps every result in memory.

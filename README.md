@@ -19,6 +19,45 @@ brok-agent ──file:changed──▶ bus ──▶ brok-shard-template ──t
 New to shards? The [tutorial](https://github.com/brokspace/brok/blob/staging/docs/shard-tutorial.md) explains each idea; this README is the
 short path.
 
+## Pick a language
+
+| Language | Choose it when | You need | Runs on | Start from |
+|---|---|---|---|---|
+| Rust | You want a native binary, releases for every platform and the SDK | Rust 1.88+ | Linux, macOS, Windows | this repository (below) |
+| Python | You want a script with no build step | `python3` 3.8+ | Linux, macOS | [`variants/python`](variants/python) |
+| TypeScript | Your team writes TypeScript | Node 22.13+ | Linux, macOS | [`variants/typescript`](variants/typescript) |
+| Java | Your team writes Java | JDK 17+ | Linux, macOS | [`variants/java`](variants/java) |
+
+Only Rust has a packaged SDK today (`brok-sdk`). The other variants speak the
+[protocol](https://github.com/brokspace/brok-sdk/blob/staging/docs/protocol.md) themselves, with the standard
+library only; packaged SDKs are planned in [brok-sdk#37](https://github.com/brokspace/brok-sdk/issues/37). They
+do not run on Windows yet: brok starts an `.exe` there, and a script is not one.
+
+Each variant is a complete shard with a hello capability: on `hello-<language>:hello` it publishes
+`hello-<language>:greeting`. To start from one:
+
+```sh
+git clone --depth 1 https://github.com/brokspace/brok-shard-template
+cp -r brok-shard-template/variants/python my-shard     # or typescript, java
+```
+
+Then replace `hello-<language>` with your shard's name in `shard.json` (`name`, `entrypoint`, topics and, when
+present, `build.artifact`), rename `bin/hello-python` or change the output file in `build.mjs` or `build.sh`,
+and write a real `description`. Test it, install it and say hello:
+
+| Language | Test |
+|---|---|
+| Python | `python3 -m unittest discover -s tests` |
+| TypeScript | `node build.mjs && node --test` |
+| Java | `sh test.sh` |
+
+```sh
+cd ~/my-project && brok init                  # once per project
+brok shard install ../my-shard && brok start
+brok bus tail 'my-shard:*'                    # leave it running
+brok bus emit my-shard:hello '{"name":"Ada"}' # in another terminal
+```
+
 ## Build your own shard, step by step
 
 You need [brok](https://brokspace.org/docs/getting-started) 0.8 or newer, [Rust](https://rustup.rs) 1.88 or
@@ -41,10 +80,8 @@ install it (`brok shard install` and the shard lists show it). brok does not enf
 empty or default description, and an optional purpose field, are planned in
 [brok#417](https://github.com/brokspace/brok/issues/417).
 
-This template is Rust. Python, TypeScript and Java variants are planned in
-[#24](https://github.com/brokspace/brok-shard-template/issues/24); until then a shard in another language can
-speak the protocol directly, see
-[shards in other languages](https://github.com/brokspace/brok/blob/staging/docs/shards-other-languages.md).
+The steps below are for Rust. For Python, TypeScript or Java see [Pick a language](#pick-a-language). A Rust
+shard needs neither `variants/` nor `.github/workflows/variants.yml`: delete them.
 
 | File | What you change |
 |---|---|
