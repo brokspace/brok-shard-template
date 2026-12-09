@@ -36,6 +36,7 @@ The template depends on `brok-sdk` from crates.io. For polyrepo development of B
 - Request only the capabilities the shard needs in `shard.json`; the user sees them at install time.
 - Exit promptly on `system:shutdown` and when the inbox closes.
 - Keep logic in pure, unit-tested functions; `main.rs` only wires the bus.
+- Read a workspace file only through `scanner::open_without_links`: a repository can commit a symbolic link to a file outside the workspace, and a shard must not publish what it finds there.
 - Commit messages and PR titles follow Conventional Commits.
 - No em-dashes in prose.
 
