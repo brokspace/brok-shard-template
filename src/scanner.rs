@@ -3,6 +3,8 @@
 //! Keep your domain logic in plain, synchronous, unit-tested functions like
 //! these; `main.rs` only wires them to the bus.
 
+use std::fs::{File, Metadata};
+use std::io::Read as _;
 use std::path::{Component, Path};
 
 use crate::payload::TodoFound;
@@ -63,27 +65,92 @@ fn is_word_char(c: char) -> bool {
 /// Scans a workspace file given its workspace relative path.
 ///
 /// Returns nothing for paths escaping the workspace, missing files, files
-/// over [`MAX_FILE_BYTES`] and binary files.
+/// over [`MAX_FILE_BYTES`], binary files, and files that are, or lie in a
+/// folder that is, a symbolic link: a repository can commit a link that names
+/// a file outside the workspace, and a scan must not publish what is in it.
 pub fn scan_file(root: &Path, relative: &str) -> std::io::Result<Vec<TodoFound>> {
     let rel = Path::new(relative);
     if rel.is_absolute() || rel.components().any(|c| !matches!(c, Component::Normal(_) | Component::CurDir)) {
         return Ok(Vec::new());
     }
-    let path = root.join(rel);
-    match std::fs::metadata(&path) {
-        Ok(m) if m.is_file() && m.len() <= MAX_FILE_BYTES => {}
-        Ok(_) => return Ok(Vec::new()),
+    let file = match open_without_links(root, rel) {
+        Ok(Some(file)) => file,
+        Ok(None) => return Ok(Vec::new()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e),
+    };
+    if !file.metadata()?.is_file() {
+        return Ok(Vec::new());
     }
-    let bytes = std::fs::read(&path)?;
-    if bytes.iter().take(8192).any(|&b| b == 0) {
-        return Ok(Vec::new()); // binary
+    // Read one byte more than the limit: a file that grew since it was looked at is skipped as well.
+    let mut bytes = Vec::new();
+    file.take(MAX_FILE_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_FILE_BYTES || bytes.iter().take(8192).any(|&b| b == 0) {
+        return Ok(Vec::new()); // too big, or binary
     }
     Ok(scan(&String::from_utf8_lossy(&bytes))
         .into_iter()
         .map(|m| TodoFound { path: relative.to_owned(), line: m.line, marker: m.marker.to_owned(), text: m.text })
         .collect())
+}
+
+/// What is at `relative` under `root`, or `None` when it or a folder on the way to it is a symbolic link (on
+/// Windows, also a junction). `root` itself is not checked: a workspace opened through a link works.
+fn metadata_without_links(root: &Path, relative: &Path) -> std::io::Result<Option<Metadata>> {
+    let mut at = root.to_path_buf();
+    let mut found = None;
+    for component in relative.components() {
+        let Component::Normal(part) = component else { continue };
+        // Windows reads `a:b` as a stream of `a` and drops trailing dots and spaces: not a name a scan should follow.
+        if cfg!(windows) && (part.to_string_lossy().contains(':') || part.to_string_lossy().ends_with(['.', ' '])) {
+            return Ok(None);
+        }
+        at.push(part);
+        let metadata = std::fs::symlink_metadata(&at)?;
+        if metadata.file_type().is_symlink() {
+            return Ok(None);
+        }
+        found = Some(metadata);
+    }
+    Ok(found)
+}
+
+/// Opens the regular file at `relative` under `root` for reading, following no link. What was opened is compared with
+/// what is at the path afterwards, so a file that a checkout replaces by a link between the look and the open is not
+/// read through it. `None` for a link, a folder or any other kind of file (a pipe would block).
+fn open_without_links(root: &Path, relative: &Path) -> std::io::Result<Option<File>> {
+    // Editors save by replacing the file: look again before giving up.
+    for _ in 0..3 {
+        let Some(before) = metadata_without_links(root, relative)? else { return Ok(None) };
+        if !before.is_file() {
+            return Ok(None);
+        }
+        let file = File::open(root.join(relative))?;
+        match metadata_without_links(root, relative)? {
+            Some(after) if same_file(&file.metadata()?, &after) => return Ok(Some(file)),
+            Some(_) => {}
+            None => return Ok(None),
+        }
+    }
+    Ok(None)
+}
+
+#[cfg(unix)]
+fn same_file(a: &Metadata, b: &Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    (a.dev(), a.ino()) == (b.dev(), b.ino())
+}
+
+/// The standard library has no file id for Windows yet; the time of creation tells another file apart.
+#[cfg(windows)]
+fn same_file(a: &Metadata, b: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt as _;
+    b.is_file() && a.creation_time() == b.creation_time()
+}
+
+#[cfg(not(any(unix, windows)))]
+fn same_file(_: &Metadata, b: &Metadata) -> bool {
+    b.is_file()
 }
 
 #[cfg(test)]
@@ -132,5 +199,55 @@ mod tests {
         assert!(scan_file(dir.path(), "big.txt").unwrap().is_empty());
         assert!(scan_file(dir.path(), "missing.rs").unwrap().is_empty());
         assert!(scan_file(dir.path(), "../outside.rs").unwrap().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn follows_no_symbolic_link() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("workspace");
+        let outside = dir.path().join("outside");
+        for folder in [root.join("docs"), root.join("real"), outside.clone()] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(outside.join("private.txt"), "line\n// TODO: from outside\n").unwrap();
+        std::fs::write(root.join(".env"), "# TODO: my untracked file\n").unwrap();
+        std::fs::write(root.join("real/own.rs"), "// TODO: mine\n").unwrap();
+        symlink("../../outside/private.txt", root.join("docs/notes.txt")).unwrap(); // a file outside
+        symlink("../.env", root.join("docs/env.txt")).unwrap(); // a file inside, not the repository's
+        symlink("real/own.rs", root.join("alias.rs")).unwrap(); // even one that stays inside
+        symlink("../outside", root.join("docs/folder")).unwrap(); // a folder outside
+        symlink("real", root.join("alias")).unwrap(); // a folder inside
+        symlink("nowhere", root.join("broken")).unwrap();
+
+        assert_eq!(scan_file(&root, "real/own.rs").unwrap().len(), 1, "a file of the workspace is scanned");
+        assert_eq!(scan_file(&root, "./real/own.rs").unwrap().len(), 1);
+        for path in [
+            "docs/notes.txt",
+            "docs/env.txt",
+            "alias.rs",
+            "docs/folder/private.txt",
+            "alias/own.rs",
+            "broken",
+            "docs",
+            "real",
+        ] {
+            assert!(scan_file(&root, path).unwrap().is_empty(), "{path}");
+        }
+
+        // The workspace itself may be reached through a link, as `/var` is on macOS.
+        symlink(&root, dir.path().join("workspace-link")).unwrap();
+        assert_eq!(scan_file(&dir.path().join("workspace-link"), "real/own.rs").unwrap().len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn skips_what_is_not_a_regular_file() {
+        let dir = tempfile::tempdir().unwrap();
+        // A pipe would block a read: it is looked at before it is opened.
+        let pipe = dir.path().join("pipe");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        assert!(scan_file(dir.path(), "pipe").unwrap().is_empty());
     }
 }
