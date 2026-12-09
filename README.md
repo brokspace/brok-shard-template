@@ -85,7 +85,7 @@ shard needs neither `variants/` nor `.github/workflows/variants.yml`: delete the
 
 | File | What you change |
 |---|---|
-| `src/scanner.rs` | Your logic: plain functions with unit tests, no bus involved. |
+| `src/scanner.rs` | Your logic: plain functions with unit tests, no bus involved. It reads files through `open_without_links`: keep it, a repository can commit a symbolic link to a file outside the workspace. |
 | `src/payload.rs` | The events you publish: one struct per topic. |
 | `src/main.rs` | The wiring: connect, subscribe, handle events, exit on `system:shutdown`. |
 | `shard.json` | Name, description, permissions, topics and how to build. |

@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - The scaffold installs on current brok: `shard.json` accepts brok 0.8 up to 1.0 (it required brok below 0.2, so `brok shard new` produced a shard that could not be installed), and uses `brok-sdk` 0.3.
 
+### Security
+
+- The scanner read a changed file through symbolic links, so a link committed by a repository (or a folder turned into one) made the shard publish the TODO, FIXME and HACK lines of a file outside the workspace in a `todo:found` event. A file is now read only when neither it nor a folder on the way to it is a link, and only a regular file is opened. Shards made from the template before this change need the same one (GHSA-98wq-jg72-vqf7).
+
+
 ## [0.1.0] - Unreleased
 
 ### Added
