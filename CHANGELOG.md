@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- The README documents the `runtime` field of `shard.json`, including the command list that lets a script shard run on Windows (brok 0.25).
 - The README asks for a meaningful `description` (required later, [brok#417](https://github.com/brokspace/brok/issues/417)).
 - The docs and CI find a shard's log where brok 0.19 keeps it (`~/.brokspace/workspaces/<id>/logs/`), and still where older versions did.
 - The README is a verified step-by-step guide with troubleshooting, and CI installs the shard on the latest brok release and waits for its event.
