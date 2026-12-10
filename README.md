@@ -176,6 +176,15 @@ cargo test
 brok shard install https://github.com/you/todo-alerts --tag v0.1.0
 ```
 
+### The shard check
+
+`.github/workflows/shard-check.yml` runs [brok-shard-check](https://github.com/brokspace/brok-shard-check) on every pull
+request and push to `main`. It builds the checker from source, has a read-only token and no secrets, never uses
+`pull_request_target`, and only reports: it tells a reviewer what the checker found, and certifies nothing. The Shard Hub
+will accept an attestation only from a workflow that runs on a version tag (a trusted release), so signing is not part of
+this workflow. The action is pinned to a commit; review it before you change the pin. How to add the signed statements to
+your release is in the [action guide](https://github.com/brokspace/brok-shard-check/blob/staging/docs/action.md).
+
 ## When something does not work
 
 | You see | Why and what to do |
