@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `.github/workflows/shard-check.yml` runs brok-shard-check on pull requests and pushes to `main`: read-only token, no secrets, never `pull_request_target`, the action pinned to a commit, a report only (nothing is signed; certification belongs to a tag release). The README explains it ([brok#93](https://github.com/brokspace/brok/issues/93)).
 - Python, TypeScript and Java variants in `variants/`: a hello shard each, with standard library only, tests, and a checker (`variants/check.py`) that installs them on a real brok. The README says how to pick a language. They run on Linux and macOS ([#24](https://github.com/brokspace/brok-shard-template/issues/24)).
 
 ### Changed
