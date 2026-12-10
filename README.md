@@ -211,7 +211,8 @@ brok shard install https://github.com/you/todo-alerts --tag v0.1.0
 | `name`, `version` | Identity. `version` is semver and must match `Cargo.toml` (tested). |
 | `description` | One line: what the shard does. Optional for brok today, planned to be required ([brok#417](https://github.com/brokspace/brok/issues/417)). |
 | `brok` | Compatible runtime versions (semver requirement). |
-| `entrypoint` | Executable path inside the installed shard directory; `.exe` is added on Windows. |
+| `entrypoint` | Executable path inside the installed shard directory; `.exe` is added on Windows when `runtime` is `"native"`. |
+| `runtime` | `"native"` for a compiled program (this template). For a script, a command list that brok starts with the entrypoint, such as `["python3"]`, `["node"]` or `["java","-jar"]`; no shell is used and it works on Windows too. See the [shard guide](https://github.com/brokspace/brok/blob/main/docs/shards.md#scripts-and-runtimes). |
 | `args` | Extra command line arguments (optional). |
 | `permissions` | Capabilities, all denied by default; see below. |
 | `subscribes_to` / `publishes_to` | Topic patterns the shard may receive / send. |
