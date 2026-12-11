@@ -8,10 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `.github/workflows/shard-check.yml` runs brok-shard-check on pull requests and pushes to `main`: read-only token, no secrets, never `pull_request_target`, the action pinned to a commit, a report only (nothing is signed; certification belongs to a tag release). The README explains it ([brok#93](https://github.com/brokspace/brok/issues/93)).
 - Python, TypeScript and Java variants in `variants/`: a hello shard each, with standard library only, tests, and a checker (`variants/check.py`) that installs them on a real brok. The README says how to pick a language. They run on Linux and macOS ([#24](https://github.com/brokspace/brok-shard-template/issues/24)).
 
 ### Changed
 
+- The pull request template asks for `Closes #<issue-number>` and for an approved issue (`ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`) within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md); see [Pull requests start with an issue](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue).
 - The README documents the `runtime` field of `shard.json`, including the command list that lets a script shard run on Windows (brok 0.25).
 - The README asks for a meaningful `description` (required later, [brok#417](https://github.com/brokspace/brok/issues/417)).
 - The docs and CI find a shard's log where brok 0.19 keeps it (`~/.brokspace/workspaces/<id>/logs/`), and still where older versions did.
