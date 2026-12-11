@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The docs and CI find a shard's log where brok 0.19 keeps it (`~/.brokspace/workspaces/<id>/logs/`), and still where older versions did.
 - The README is a verified step-by-step guide with troubleshooting, and CI installs the shard on the latest brok release and waits for its event.
 - A `file:changed` event is processed one file at a time, publishing each file's markers before reading the next, so a large batch no longer keeps every result in memory.
+- CI: the `Issue first` check (`issue / check`, not required) and its report. A pull request from a fork without a linked, approved issue fails the check, gets the `needs-issue` label and one comment; bots, release automation and maintainers are not checked ([brokspace/.github#41](https://github.com/brokspace/.github/issues/41)).
 
 ### Fixed
 
