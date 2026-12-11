@@ -2,7 +2,7 @@
 
 Operating guide for coding agents and contributors working in `brokspace/brok-shard-template`: the starting point for writing your own Brokspace shard. It is a GitHub template repository containing one small, working shard (a TODO/FIXME scanner that reacts to `file:changed` and publishes `todo:found`).
 
-If you are an agent helping someone **build their own shard from this template**, read the README first: it is the step-by-step guide. Rename the crate in `Cargo.toml`, the `name`, `entrypoint` and `build.artifact` in `shard.json`, and the `BIN` variable in `.github/workflows/release.yml` together.
+If you are an agent helping someone **build their own shard from this template**, read the README first: it is the step-by-step guide. Rename the crate in `Cargo.toml`, the `name`, `entrypoint` and `build.artifact` in `shard.json`, and the `BIN` variable in `.github/workflows/release.yml` together. That workflow is the trusted release (it signs): keep signing permissions only on its `release` job, and keep the brok-shard-check pin a full commit SHA.
 
 If you are changing **the template itself**, keep it minimal: one shard that teaches the moving parts (manifest, capabilities, subscribing, a custom payload, tests, CI, releases). `variants/` holds the smallest hello shard in Python, TypeScript and Java, and nothing more. `brok shard new` copies this repository from its default branch, so every file here reaches every new shard. Larger examples belong in their own repositories. See [brok's SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md).
 

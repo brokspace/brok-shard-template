@@ -166,10 +166,14 @@ cargo test
 
 ### 5. Publish it
 
-1. Push your repository, then a tag: `git tag v0.1.0 && git push --tags`. The release workflow builds Linux,
-   macOS and Windows binaries and attaches them with `.sha256` checksums.
-2. Copy the `releases` block from the workflow summary into `shard.json` and commit it.
-3. Anyone can now install it. brok downloads the binary for their platform and verifies the checksum, or
+1. Make sure `version` in `Cargo.toml` and `shard.json` is the one you release, commit, push, then push a tag with
+   the same number: `git tag v0.1.0 && git push --tags`. The release workflow refuses a tag that differs from
+   `shard.json`'s `version`.
+2. The [trusted release workflow](#the-trusted-release) builds Linux, macOS and Windows binaries, checks the package
+   with brok-shard-check, signs it and publishes the release with the binaries and their `.sha256` checksums. Nothing
+   is published if a platform fails to build or the check does not pass.
+3. Copy the `releases` block from the workflow summary into `shard.json` and commit it.
+4. Anyone can now install it. brok downloads the binary for their platform and verifies the checksum, or
    builds from source:
 
 ```sh
@@ -182,8 +186,29 @@ brok shard install https://github.com/you/todo-alerts --tag v0.1.0
 request and push to `main`. It builds the checker from source, has a read-only token and no secrets, never uses
 `pull_request_target`, and only reports: it tells a reviewer what the checker found, and certifies nothing. The Shard Hub
 will accept an attestation only from a workflow that runs on a version tag (a trusted release), so signing is not part of
-this workflow. The action is pinned to a commit; review it before you change the pin. How to add the signed statements to
-your release is in the [action guide](https://github.com/brokspace/brok-shard-check/blob/staging/docs/action.md).
+this workflow. The action is pinned to a commit; review it before you change the pin. How the two workflows
+differ is in the [action guide](https://github.com/brokspace/brok-shard-check/blob/staging/docs/action.md).
+
+### The trusted release
+
+`.github/workflows/release.yml` runs only when you push a version tag, never on a pull request. It is the
+workflow whose identity the Shard Hub accepts as certifying:
+
+1. `build` compiles every platform with a read-only token and no signing identity.
+2. `release` (the only job that can write or sign) lays out the package (`shard.json` and the linux-x86_64
+   program), runs brok-shard-check on it with the `public-registry` profile, and signs with GitHub Artifact
+   Attestations (Sigstore, keyless, no secrets to set up): SLSA provenance for the package and every binary, the
+   checker's statement about the package, and its SBOM.
+3. It publishes the GitHub release with the binaries, checksums, `report.json` and `sbom.cdx.json`.
+
+The checker certifies the linux-x86_64 package; the other binaries come from the same commit and workflow and have
+their own provenance. Check a downloaded file with `gh attestation verify <file> --repo you/todo-alerts`.
+
+To use it in your shard, rename `BIN` in the file (the `brok shard new` command does it for you) and keep it
+unmodified otherwise. If you change the build, keep the job split: signing permissions on the job that builds
+your code let a compromised dependency sign in your name. The checker action is pinned to a commit of brok-shard-check,
+because it has no release yet; once it has, pin the commit of its tag and keep the version in the comment.
+Dependabot (`github-actions`) then proposes updates.
 
 ## When something does not work
 
@@ -226,7 +251,7 @@ your release is in the [action guide](https://github.com/brokspace/brok-shard-ch
 | `permissions` | Capabilities, all denied by default; see below. |
 | `subscribes_to` / `publishes_to` | Topic patterns the shard may receive / send. |
 | `build` | How to compile from source: a program and its arguments (no shell) plus the produced artifact. |
-| `releases` | Prebuilt binaries per platform (`linux-x86_64`, `macos-aarch64`, `windows-x86_64`, ...), each with an `https` URL and a SHA-256. |
+| `releases` | Prebuilt binaries per platform (`linux-x86_64`, `macos-aarch64`, `windows-x86_64`, ...), each with an `https` URL and a SHA-256. The release workflow prints it; you paste it after the release. |
 
 The schema and its validation rules are documented in
 [`brok_sdk::manifest`](https://docs.rs/brok-sdk/latest/brok_sdk/manifest/).
