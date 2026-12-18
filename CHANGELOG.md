@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- License: now MIT only (a single `LICENSE` file, `license = "MIT"` in the manifests, including the variants); no release was published under MIT OR Apache-2.0. The README says that the license of a shard built from the template is the author's choice ([#46](https://github.com/brokspace/brok-shard-template/issues/46)).
 - The pull request template asks for `Closes #<issue-number>` and for an approved issue (`ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`) within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md); see [Pull requests start with an issue](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue).
 - The release workflow is the trusted one of brok-shard-check ([#36](https://github.com/brokspace/brok-shard-template/issues/36)): on a version tag it builds every platform with a read-only token, checks the package with brok-shard-check, and signs SLSA provenance, the checker's statement and the SBOM with GitHub Artifact Attestations before publishing the release with the binaries and checksums. It refuses a tag that differs from `shard.json`'s `version`, and still prints the `releases` block. The README explains it and how to verify a download.
 - The README documents the `runtime` field of `shard.json`, including the command list that lets a script shard run on Windows (brok 0.25).

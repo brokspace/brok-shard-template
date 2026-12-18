@@ -90,6 +90,14 @@ shard needs neither `variants/` nor `.github/workflows/variants.yml`: delete the
 | `src/main.rs` | The wiring: connect, subscribe, handle events, exit on `system:shutdown`. |
 | `shard.json` | Name, description, permissions, topics and how to build. |
 
+#### Choose your shard's license
+
+The template is MIT, and so are the files you copy from it, but the license of your shard is your choice. Before
+you publish, replace `LICENSE` with the text of the license you choose, set `license` in `Cargo.toml` and
+`shard.json` to its [SPDX identifier](https://spdx.org/licenses/) (the manifest field is required by
+brok-shard-check) and rewrite the license section of this README. A variant carries `license` in its
+`shard.json` only: set it there and add a `LICENSE` file.
+
 ### 2. Run it in a workspace
 
 From a project you can experiment in (any git repository):
@@ -294,7 +302,9 @@ cargo test
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your
-option. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
-this crate by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any
-additional terms or conditions.
+Licensed under the [MIT license](LICENSE). Unless you explicitly state otherwise, any contribution
+intentionally submitted for inclusion in this repository by you shall be licensed under the MIT license, without
+any additional terms or conditions.
+
+This is the license of the template itself. The shard you build from it is yours: see
+[Choose your shard's license](#choose-your-shards-license).
