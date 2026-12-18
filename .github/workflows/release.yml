@@ -115,7 +115,7 @@ jobs:
           tar -C dist -czf "dist/$BIN-$TAG.tar.gz" pkg
           echo "DIGEST=sha256:$(sha256sum "dist/$BIN-$TAG.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
-      - uses: brokspace/brok-shard-check@e78c659c3fa704193d76b1d5cee634a9e4c0f469 # brok-shard-check staging, reviewed 2026-12-10; pin the commit of its first release tag when one exists
+      - uses: brokspace/brok-shard-check@bd8575d325e5fdf9860e1925580bd99219a73318 # v0.2.0
         id: check
         with:
           path: dist/pkg
