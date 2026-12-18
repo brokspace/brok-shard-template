@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- CI pins brokspace/brok-shard-check to its first release, v0.2.0 (`bd8575d`), instead of a staging commit (brokspace/brok-shard-check#16).
+
 ### Added
 
 - `.github/workflows/shard-check.yml` runs brok-shard-check on pull requests and pushes to `main`: read-only token, no secrets, never `pull_request_target`, the action pinned to a commit, a report only (nothing is signed; certification belongs to a tag release). The README explains it ([brok#93](https://github.com/brokspace/brok/issues/93)).
